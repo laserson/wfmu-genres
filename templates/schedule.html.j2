@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WFMU Genre Schedule</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; color: #333; padding: 20px; }
+h1 { text-align: center; margin-bottom: 5px; font-size: 1.6em; }
+.subtitle { text-align: center; color: #666; margin-bottom: 16px; font-size: 0.9em; }
+.subtitle a { color: #555; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; justify-content: center; }
+.tab { cursor: pointer; padding: 7px 20px; border-radius: 6px 6px 0 0; font-size: 0.9em; font-weight: 500; border: 1px solid #ddd; background: #e8e8e8; color: #666; user-select: none; }
+.tab.active { background: #fff; color: #333; border-bottom-color: #fff; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Filter bar */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; padding: 10px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.filter-bar .pill { cursor: pointer; padding: 4px 10px; border-radius: 12px; font-size: 0.75em; border: 1px solid #ddd; background: #f9f9f9; transition: all 0.15s; user-select: none; }
+.filter-bar .pill:hover { border-color: #999; }
+.filter-bar .pill.active { border-color: transparent; color: #fff; font-weight: 600; }
+.clear-btn { cursor: pointer; padding: 4px 10px; border-radius: 12px; font-size: 0.75em; border: 1px solid #ccc; background: #eee; color: #666; display: none; }
+
+/* Schedule grid (HTML table) */
+.schedule-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); table-layout: fixed; }
+.schedule-table th { background: #333; color: #fff; padding: 8px 4px; text-align: center; font-weight: 600; font-size: 0.85em; }
+.schedule-table th:first-child { width: 55px; }
+.schedule-table td.hour-cell { background: #555; color: #fff; padding: 6px 4px; text-align: center; font-size: 0.8em; font-weight: 600; white-space: nowrap; }
+.schedule-table td.show-cell { padding: 6px 8px; vertical-align: top; border: 1px solid #eee; transition: opacity 0.2s; }
+.schedule-table td.show-cell.dimmed { opacity: 0.15; }
+.schedule-table td.empty-cell { background: #f9f9f9; border: 1px solid #eee; }
+.show-name { font-weight: 600; font-size: 0.8em; margin-bottom: 1px; line-height: 1.2; }
+.show-name a { color: #1a5276; text-decoration: none; }
+.show-name a:hover { text-decoration: underline; }
+.show-host { font-size: 0.7em; color: #666; margin-bottom: 3px; }
+.show-time { font-size: 0.65em; color: #999; margin-bottom: 3px; }
+.genre-pills { display: flex; flex-wrap: wrap; gap: 3px; }
+.genre-pills .pill { padding: 2px 6px; border-radius: 10px; font-size: 0.6em; color: #fff; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.genre-pills .pill:hover { filter: brightness(1.1); }
+
+/* List view table */
+.table-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.table-controls input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.85em; width: 220px; }
+.table-controls label { font-size: 0.85em; color: #666; }
+.shows-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); font-size: 0.85em; }
+.shows-table th { background: #333; color: #fff; padding: 9px 12px; text-align: left; font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; }
+.shows-table th:hover { background: #444; }
+.shows-table th .sort-arrow { margin-left: 4px; opacity: 0.5; font-size: 0.8em; }
+.shows-table th.sorted .sort-arrow { opacity: 1; }
+.shows-table td { padding: 7px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.shows-table tr:last-child td { border-bottom: none; }
+.shows-table tr:hover td { background: #f9f9f9; }
+.shows-table tr.dimmed td { opacity: 0.2; }
+.shows-table .td-name a { color: #1a5276; text-decoration: none; font-weight: 600; }
+.shows-table .td-name a:hover { text-decoration: underline; }
+.shows-table .td-host { color: #666; }
+.shows-table .td-day { white-space: nowrap; }
+.shows-table .td-time { white-space: nowrap; color: #888; }
+.shows-table .td-tracks { text-align: right; color: #888; }
+</style>
+</head>
+<body>
+
+<h1>WFMU Genre Schedule</h1>
+<p class="subtitle">{{ season }} &mdash; Generated {{ generated_at }} &mdash; <a href="https://wfmu.org/table">wfmu.org</a></p>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('grid')">Grid</div>
+  <div class="tab" onclick="switchTab('table')">Table</div>
+</div>
+
+<div class="filter-bar" id="filter-bar">
+  <button class="clear-btn" id="clear-filter" onclick="clearFilter()">Clear filter</button>
+  {% for genre in all_genres %}
+  <span class="pill" data-genre="{{ genre.name }}" style="border-color: {{ genre.color }}" onclick="toggleGenre('{{ genre.name }}')">{{ genre.name }}</span>
+  {% endfor %}
+</div>
+
+<!-- Grid view -->
+<div class="tab-panel active" id="panel-grid">
+<table class="schedule-table">
+  <thead>
+    <tr>
+      <th></th>
+      {% for day in days %}
+      <th>{{ day[:3] }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for hour in hours %}
+    <tr>
+      <td class="hour-cell">{{ hour_labels[hour] }}</td>
+      {% for day in days %}
+      {% set cell = grid.get((hour, day)) %}
+      {% if cell %}
+      <td class="show-cell" rowspan="{{ cell.rowspan }}" data-genres="{{ cell.show.genre_names | join(',') }}">
+        <div class="show-name"><a href="https://wfmu.org{{ cell.show.url }}">{{ cell.show.name }}</a></div>
+        {% if cell.show.host %}<div class="show-host">{{ cell.show.host }}</div>{% endif %}
+        <div class="show-time">{{ cell.show.time_slot }}</div>
+        <div class="genre-pills">
+          {% for g in cell.show.genres %}
+          <span class="pill" style="background: {{ g.color }}" onclick="toggleGenre('{{ g.name }}')" title="{{ g.name }}: {{ g.pct }}">{{ g.name }}</span>
+          {% endfor %}
+        </div>
+      </td>
+      {% elif (hour, day) not in covered %}
+      <td class="empty-cell"></td>
+      {% endif %}
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<!-- Table view -->
+<div class="tab-panel" id="panel-table">
+<div class="table-controls">
+  <input type="text" id="table-search" placeholder="Search shows, hosts, genres…" oninput="filterTable()">
+  <button class="clear-btn" id="clear-filter-table" style="display:none" onclick="clearFilter()">Clear genre filter</button>
+</div>
+<table class="shows-table" id="shows-table">
+  <thead>
+    <tr>
+      <th onclick="sortTable('name')" data-col="name">Show <span class="sort-arrow">↕</span></th>
+      <th onclick="sortTable('host')" data-col="host">Host <span class="sort-arrow">↕</span></th>
+      <th onclick="sortTable('day')" data-col="day">Day <span class="sort-arrow">↕</span></th>
+      <th onclick="sortTable('time')" data-col="time">Time <span class="sort-arrow">↕</span></th>
+      <th>Genres</th>
+      <th onclick="sortTable('tracks')" data-col="tracks">Tracks <span class="sort-arrow">↕</span></th>
+    </tr>
+  </thead>
+  <tbody id="table-body">
+    {% for show in all_shows %}
+    <tr data-genres="{{ show.genre_names | join(',') }}"
+        data-name="{{ show.name | lower }}"
+        data-host="{{ show.host | lower }}"
+        data-day="{{ show.day }}"
+        data-dayorder="{{ loop.index }}"
+        data-time="{{ show.time_slot }}"
+        data-tracks="{{ show.track_count }}">
+      <td class="td-name"><a href="https://wfmu.org{{ show.url }}">{{ show.name }}</a></td>
+      <td class="td-host">{{ show.host }}</td>
+      <td class="td-day">{{ show.day }}</td>
+      <td class="td-time">{{ show.time_slot }}</td>
+      <td class="genre-pills">
+        {% for g in show.genres %}
+        <span class="pill" style="background: {{ g.color }}" onclick="toggleGenre('{{ g.name }}')" title="{{ g.pct }}">{{ g.name }}</span>
+        {% endfor %}
+      </td>
+      <td class="td-tracks">{{ show.track_count | format_number }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<script>
+let activeGenre = null;
+let sortCol = null;
+let sortAsc = true;
+
+const DAY_ORDER = {Monday:0, Tuesday:1, Wednesday:2, Thursday:3, Friday:4, Saturday:5, Sunday:6};
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['grid','table'][i] === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+}
+
+function toggleGenre(genre) {
+  if (activeGenre === genre) { clearFilter(); return; }
+  activeGenre = genre;
+
+  document.querySelectorAll('#filter-bar .pill').forEach(p => {
+    const on = p.dataset.genre === genre;
+    p.classList.toggle('active', on);
+    p.style.background = on ? p.style.borderColor : '';
+    p.style.color = on ? '#fff' : '';
+  });
+  document.getElementById('clear-filter').style.display = 'inline-block';
+  document.getElementById('clear-filter-table').style.display = 'inline-block';
+
+  applyFilters();
+}
+
+function clearFilter() {
+  activeGenre = null;
+  document.querySelectorAll('#filter-bar .pill').forEach(p => {
+    p.classList.remove('active'); p.style.background = ''; p.style.color = '';
+  });
+  document.getElementById('clear-filter').style.display = 'none';
+  document.getElementById('clear-filter-table').style.display = 'none';
+  applyFilters();
+}
+
+function applyFilters() {
+  const search = (document.getElementById('table-search').value || '').toLowerCase();
+
+  // Grid view
+  document.querySelectorAll('.show-cell').forEach(cell => {
+    const genres = (cell.dataset.genres || '').split(',');
+    cell.classList.toggle('dimmed', !!activeGenre && !genres.includes(activeGenre));
+  });
+
+  // Table view
+  document.querySelectorAll('#table-body tr').forEach(row => {
+    const genres = (row.dataset.genres || '').split(',');
+    const genreMatch = !activeGenre || genres.includes(activeGenre);
+    const searchMatch = !search ||
+      row.dataset.name.includes(search) ||
+      row.dataset.host.includes(search) ||
+      (row.dataset.genres || '').toLowerCase().includes(search);
+    row.classList.toggle('dimmed', !genreMatch || !searchMatch);
+  });
+}
+
+function filterTable() { applyFilters(); }
+
+function sortTable(col) {
+  if (sortCol === col) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = true; }
+
+  document.querySelectorAll('.shows-table th').forEach(th => {
+    th.classList.toggle('sorted', th.dataset.col === col);
+    if (th.dataset.col === col) {
+      th.querySelector('.sort-arrow').textContent = sortAsc ? '↑' : '↓';
+    } else {
+      const arrow = th.querySelector('.sort-arrow');
+      if (arrow) arrow.textContent = '↕';
+    }
+  });
+
+  const tbody = document.getElementById('table-body');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  rows.sort((a, b) => {
+    let av, bv;
+    if (col === 'name')   { av = a.dataset.name;  bv = b.dataset.name; }
+    if (col === 'host')   { av = a.dataset.host;  bv = b.dataset.host; }
+    if (col === 'day')    { av = DAY_ORDER[a.dataset.day] ?? 99;  bv = DAY_ORDER[b.dataset.day] ?? 99; return sortAsc ? av-bv : bv-av; }
+    if (col === 'time')   { av = a.dataset.time;  bv = b.dataset.time; }
+    if (col === 'tracks') { return sortAsc ? (+a.dataset.tracks)-(+b.dataset.tracks) : (+b.dataset.tracks)-(+a.dataset.tracks); }
+    if (av < bv) return sortAsc ? -1 : 1;
+    if (av > bv) return sortAsc ? 1 : -1;
+    return 0;
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+
+</body>
+</html>

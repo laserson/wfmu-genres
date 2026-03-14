@@ -1,0 +1,30 @@
+[project]
+name = "wfmu-genres"
+version = "0.1.0"
+description = "Crawl WFMU playlists, identify genres via MusicBrainz, and generate a static HTML schedule"
+readme = "README.md"
+authors = [
+    { name = "Uri Laserson", email = "uri.laserson@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "requests",
+    "beautifulsoup4",
+    "lxml",
+    "jinja2",
+    "tyro",
+    "duckdb",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.2,<0.11.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+wfmu-crawl = "wfmu_genres.crawl:main"
+wfmu-genres = "wfmu_genres.genres:main"
+wfmu-aggregate = "wfmu_genres.aggregate:main"
+wfmu-render = "wfmu_genres.render:main"
+wfmu-mb-download = "wfmu_genres.mb_download:main"
+wfmu-mb-import = "wfmu_genres.mb_import:main"
+wfmu-genre-map = "wfmu_genres.genre_map:main"

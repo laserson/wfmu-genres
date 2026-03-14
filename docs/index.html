@@ -1,0 +1,3831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WFMU Genre Schedule</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; color: #333; padding: 20px; }
+h1 { text-align: center; margin-bottom: 5px; font-size: 1.6em; }
+.subtitle { text-align: center; color: #666; margin-bottom: 16px; font-size: 0.9em; }
+.subtitle a { color: #555; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; justify-content: center; }
+.tab { cursor: pointer; padding: 7px 20px; border-radius: 6px 6px 0 0; font-size: 0.9em; font-weight: 500; border: 1px solid #ddd; background: #e8e8e8; color: #666; user-select: none; }
+.tab.active { background: #fff; color: #333; border-bottom-color: #fff; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Filter bar */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; padding: 10px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.filter-bar .pill { cursor: pointer; padding: 4px 10px; border-radius: 12px; font-size: 0.75em; border: 1px solid #ddd; background: #f9f9f9; transition: all 0.15s; user-select: none; }
+.filter-bar .pill:hover { border-color: #999; }
+.filter-bar .pill.active { border-color: transparent; color: #fff; font-weight: 600; }
+.clear-btn { cursor: pointer; padding: 4px 10px; border-radius: 12px; font-size: 0.75em; border: 1px solid #ccc; background: #eee; color: #666; display: none; }
+
+/* Schedule grid (HTML table) */
+.schedule-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); table-layout: fixed; }
+.schedule-table th { background: #333; color: #fff; padding: 8px 4px; text-align: center; font-weight: 600; font-size: 0.85em; }
+.schedule-table th:first-child { width: 55px; }
+.schedule-table td.hour-cell { background: #555; color: #fff; padding: 6px 4px; text-align: center; font-size: 0.8em; font-weight: 600; white-space: nowrap; }
+.schedule-table td.show-cell { padding: 6px 8px; vertical-align: top; border: 1px solid #eee; transition: opacity 0.2s; }
+.schedule-table td.show-cell.dimmed { opacity: 0.15; }
+.schedule-table td.empty-cell { background: #f9f9f9; border: 1px solid #eee; }
+.show-name { font-weight: 600; font-size: 0.8em; margin-bottom: 1px; line-height: 1.2; }
+.show-name a { color: #1a5276; text-decoration: none; }
+.show-name a:hover { text-decoration: underline; }
+.show-host { font-size: 0.7em; color: #666; margin-bottom: 3px; }
+.show-time { font-size: 0.65em; color: #999; margin-bottom: 3px; }
+.genre-pills { display: flex; flex-wrap: wrap; gap: 3px; }
+.genre-pills .pill { padding: 2px 6px; border-radius: 10px; font-size: 0.6em; color: #fff; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.genre-pills .pill:hover { filter: brightness(1.1); }
+
+/* List view table */
+.table-controls { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.table-controls input { padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.85em; width: 220px; }
+.table-controls label { font-size: 0.85em; color: #666; }
+.shows-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); font-size: 0.85em; }
+.shows-table th { background: #333; color: #fff; padding: 9px 12px; text-align: left; font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; }
+.shows-table th:hover { background: #444; }
+.shows-table th .sort-arrow { margin-left: 4px; opacity: 0.5; font-size: 0.8em; }
+.shows-table th.sorted .sort-arrow { opacity: 1; }
+.shows-table td { padding: 7px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.shows-table tr:last-child td { border-bottom: none; }
+.shows-table tr:hover td { background: #f9f9f9; }
+.shows-table tr.dimmed td { opacity: 0.2; }
+.shows-table .td-name a { color: #1a5276; text-decoration: none; font-weight: 600; }
+.shows-table .td-name a:hover { text-decoration: underline; }
+.shows-table .td-host { color: #666; }
+.shows-table .td-day { white-space: nowrap; }
+.shows-table .td-time { white-space: nowrap; color: #888; }
+.shows-table .td-tracks { text-align: right; color: #888; }
+</style>
+</head>
+<body>
+
+<h1>WFMU Genre Schedule</h1>
+<p class="subtitle">September 2025 – June 2026 &mdash; Generated March 14, 2026 &mdash; <a href="https://wfmu.org/table">wfmu.org</a></p>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('grid')">Grid</div>
+  <div class="tab" onclick="switchTab('table')">Table</div>
+</div>
+
+<div class="filter-bar" id="filter-bar">
+  <button class="clear-btn" id="clear-filter" onclick="clearFilter()">Clear filter</button>
+  
+  <span class="pill" data-genre="African" style="border-color: hsl(168, 55%, 45%)" onclick="toggleGenre('African')">African</span>
+  
+  <span class="pill" data-genre="Ambient" style="border-color: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')">Ambient</span>
+  
+  <span class="pill" data-genre="Blues" style="border-color: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')">Blues</span>
+  
+  <span class="pill" data-genre="Classical" style="border-color: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')">Classical</span>
+  
+  <span class="pill" data-genre="Country" style="border-color: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')">Country</span>
+  
+  <span class="pill" data-genre="Electronic" style="border-color: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')">Electronic</span>
+  
+  <span class="pill" data-genre="Experimental" style="border-color: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')">Experimental</span>
+  
+  <span class="pill" data-genre="Folk" style="border-color: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')">Folk</span>
+  
+  <span class="pill" data-genre="Funk" style="border-color: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')">Funk</span>
+  
+  <span class="pill" data-genre="Hip-Hop" style="border-color: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')">Hip-Hop</span>
+  
+  <span class="pill" data-genre="Jazz" style="border-color: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')">Jazz</span>
+  
+  <span class="pill" data-genre="Latin" style="border-color: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')">Latin</span>
+  
+  <span class="pill" data-genre="Metal" style="border-color: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')">Metal</span>
+  
+  <span class="pill" data-genre="Middle Eastern" style="border-color: hsl(351, 55%, 45%)" onclick="toggleGenre('Middle Eastern')">Middle Eastern</span>
+  
+  <span class="pill" data-genre="Pop" style="border-color: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')">Pop</span>
+  
+  <span class="pill" data-genre="Punk" style="border-color: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')">Punk</span>
+  
+  <span class="pill" data-genre="Reggae" style="border-color: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')">Reggae</span>
+  
+  <span class="pill" data-genre="Rock" style="border-color: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')">Rock</span>
+  
+  <span class="pill" data-genre="Soul" style="border-color: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')">Soul</span>
+  
+  <span class="pill" data-genre="Talk/Variety" style="border-color: hsl(129, 55%, 45%)" onclick="toggleGenre('Talk/Variety')">Talk/Variety</span>
+  
+</div>
+
+<!-- Grid view -->
+<div class="tab-panel active" id="panel-grid">
+<table class="schedule-table">
+  <thead>
+    <tr>
+      <th></th>
+      
+      <th>Mon</th>
+      
+      <th>Tue</th>
+      
+      <th>Wed</th>
+      
+      <th>Thu</th>
+      
+      <th>Fri</th>
+      
+      <th>Sat</th>
+      
+      <th>Sun</th>
+      
+    </tr>
+  </thead>
+  <tbody>
+    
+    <tr>
+      <td class="hour-cell">6am</td>
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Punk,Electronic,Pop,Soul">
+        <div class="show-name"><a href="https://wfmu.org/playlists/WA">Wake</a></div>
+        <div class="show-host">Clay Pigeon</div>
+        <div class="show-time">6-9am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 45%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 8%">Punk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 8%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 8%">Pop</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 4%">Soul</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Punk,Jazz,Ambient,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/CV">Currents</a></div>
+        <div class="show-host">Brian D</div>
+        <div class="show-time">6-9am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 39%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 9%">Punk</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 9%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 6%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 5%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Ambient,Electronic,Experimental,Classical">
+        <div class="show-name"><a href="https://wfmu.org/playlists/MJ">Serious Moonlight Sonatas</a></div>
+        <div class="show-host">Carol</div>
+        <div class="show-time">6-9am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 22%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 21%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 21%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 10%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 6%">Classical</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">7am</td>
+      
+      
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">8am</td>
+      
+      
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">9am</td>
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Country,Soul,Folk,Pop">
+        <div class="show-name"><a href="https://wfmu.org/playlists/SN">Surface Noise</a></div>
+        <div class="show-host">Joe McGasko</div>
+        <div class="show-time">9am-Noon</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 25%">Rock</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 16%">Country</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 9%">Soul</span>
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 6%">Folk</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 6%">Pop</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Ambient,Funk,Electronic,Metal">
+        <div class="show-name"><a href="https://wfmu.org/playlists/GT">Garbage Time</a></div>
+        <div class="show-host">Matt Warwick</div>
+        <div class="show-time">9am-Noon</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 29%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 10%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="Funk: 7%">Funk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 7%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 6%">Metal</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Experimental,Electronic,Metal,Classical">
+        <div class="show-name"><a href="https://wfmu.org/playlists/KF">Ken</a></div>
+        
+        <div class="show-time">9am-Noon</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 30%">Rock</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 12%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 7%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 7%">Metal</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 6%">Classical</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Reggae,Jazz,Soul,Latin">
+        <div class="show-name"><a href="https://wfmu.org/playlists/LM">This Is The Modern World</a></div>
+        <div class="show-host">Trouble</div>
+        <div class="show-time">9am-Noon</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 12%">Rock</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 11%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 11%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 9%">Soul</span>
+          
+          <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="Latin: 8%">Latin</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Jazz,Ambient,Electronic,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/JA">JA In The AM</a></div>
+        <div class="show-host">John Allen</div>
+        <div class="show-time">9am-Noon</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 22%">Rock</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 16%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 10%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 9%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 9%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Folk,Rock,Ambient,Experimental,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/C7">Everybody's Songs</a></div>
+        <div class="show-host">Cricket</div>
+        <div class="show-time">9-11am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 27%">Folk</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 17%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 14%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 13%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 9%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Reggae,Metal,Soul,Hip-Hop,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/YT">Mystic Sound</a></div>
+        
+        <div class="show-time">9am-Noon</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 96%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 1%">Metal</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 1%">Soul</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 1%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 0%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">10am</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">11am</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Country,Rock,Soul,Blues,Jazz">
+        <div class="show-name"><a href="https://wfmu.org/playlists/SH">Michael Shelley</a></div>
+        
+        <div class="show-time">11am-1pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 31%">Country</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 18%">Rock</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 11%">Soul</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 10%">Blues</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 6%">Jazz</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">12pm</td>
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Country,Pop,Punk,Soul">
+        <div class="show-name"><a href="https://wfmu.org/playlists/TM">Three Chord Monte</a></div>
+        <div class="show-host">Joe Belock</div>
+        <div class="show-time">Noon-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 42%">Rock</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 10%">Country</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 8%">Pop</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 8%">Punk</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 6%">Soul</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Folk,Pop,Experimental,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/CM">Feelings</a></div>
+        <div class="show-host">Michele with One "L"</div>
+        <div class="show-time">Noon-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 32%">Rock</span>
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 8%">Folk</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 7%">Pop</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 6%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 6%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Electronic,Ambient,Experimental,Rock,Classical">
+        <div class="show-name"><a href="https://wfmu.org/playlists/PX">Polyglot</a></div>
+        <div class="show-host">Jesse Dorris</div>
+        <div class="show-time">Noon-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 30%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 24%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 13%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 7%">Rock</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 5%">Classical</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Electronic,Rock,Experimental,Middle Eastern,Ambient">
+        <div class="show-name"><a href="https://wfmu.org/playlists/P2">Push Button Heaven</a></div>
+        <div class="show-host">Jody Peyote</div>
+        <div class="show-time">Noon-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 20%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 17%">Rock</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 13%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(351, 55%, 45%)" onclick="toggleGenre('Middle Eastern')" title="Middle Eastern: 10%">Middle Eastern</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 9%">Ambient</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Metal,Punk,Electronic,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/JR">Jessica</a></div>
+        
+        <div class="show-time">Noon-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 23%">Rock</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 12%">Metal</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 9%">Punk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 9%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 8%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Talk/Variety">
+        <div class="show-name"><a href="https://wfmu.orghttps://www.wfmu.org/Playlists/GJ/archives.html">The Glen Jones Radio Programme</a></div>
+        
+        <div class="show-time">Noon-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Talk/Variety')" title="Talk/Variety: 100%">Talk/Variety</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">1pm</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Country,Blues,Rock,Soul,Reggae">
+        <div class="show-name"><a href="https://wfmu.org/playlists/FP">Fool's Paradise</a></div>
+        <div class="show-host">Rex</div>
+        <div class="show-time">1-3pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 27%">Country</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 26%">Blues</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 12%">Rock</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 9%">Soul</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 7%">Reggae</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">2pm</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">3pm</td>
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Jazz,Electronic,Punk,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/EH">Spin Age Blasters</a></div>
+        <div class="show-host">Creamo Coyl</div>
+        <div class="show-time">3-6pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 22%">Rock</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 19%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 13%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 12%">Punk</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 12%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Jazz,Country,Pop,Folk">
+        <div class="show-name"><a href="https://wfmu.org/playlists/IC">Irwin Chusid</a></div>
+        
+        <div class="show-time">3-6pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 28%">Rock</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 20%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 6%">Country</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 6%">Pop</span>
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 5%">Folk</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Ambient,Classical,Experimental,Jazz">
+        <div class="show-name"><a href="https://wfmu.org/playlists/FR">Strength Through Failure</a></div>
+        <div class="show-host">Fabio</div>
+        <div class="show-time">3-6pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 24%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 15%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 14%">Classical</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 13%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 10%">Jazz</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Electronic,Ambient,Punk,Pop">
+        <div class="show-name"><a href="https://wfmu.org/playlists/M1">Mona</a></div>
+        
+        <div class="show-time">3-6pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 23%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 21%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 9%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 7%">Punk</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 6%">Pop</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Punk,Country,Pop,Blues">
+        <div class="show-name"><a href="https://wfmu.org/playlists/TA">Todd-o-phonic Todd</a></div>
+        
+        <div class="show-time">3-6pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 54%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 9%">Punk</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 9%">Country</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 8%">Pop</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 5%">Blues</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Rock,Punk,Metal,Electronic,Hip-Hop">
+        <div class="show-name"><a href="https://wfmu.org/playlists/PO">Paul Bruno</a></div>
+        
+        <div class="show-time">3-5pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 42%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 23%">Punk</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 7%">Metal</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 5%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 4%">Hip-Hop</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">4pm</td>
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">5pm</td>
+      
+      
+      
+      <td class="empty-cell"></td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Rock,Electronic,Ambient,Hip-Hop,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/R1">Radio Row</a></div>
+        
+        <div class="show-time">5-6pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 20%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 9%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 8%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 8%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 6%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">6pm</td>
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Rock,Electronic,Experimental,Pop,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/TD">Techtonic</a></div>
+        <div class="show-host">Mark Hurst</div>
+        <div class="show-time">6-7pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 31%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 19%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 13%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 6%">Pop</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 5%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Rock,Hip-Hop,Electronic,Pop,Soul">
+        <div class="show-name"><a href="https://wfmu.org/playlists/B2">Bucci</a></div>
+        
+        <div class="show-time">6-7pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 22%">Rock</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 17%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 10%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 8%">Pop</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 7%">Soul</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Classical,Jazz,Hip-Hop,Rock,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/SD">Seven Second Delay</a></div>
+        <div class="show-host">Andy and Ken</div>
+        <div class="show-time">6-7pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 63%">Classical</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 8%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 5%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 5%">Rock</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 4%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Jazz,Folk,Electronic,Classical,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/HA">Miracle Nutrition</a></div>
+        <div class="show-host">Hearty White</div>
+        <div class="show-time">6-7pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 41%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 12%">Folk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 11%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 10%">Classical</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 10%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Talk/Variety">
+        <div class="show-name"><a href="https://wfmu.org/playlists/AQ">Ask Alan</a></div>
+        
+        <div class="show-time">6-7pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Talk/Variety')" title="Talk/Variety: 100%">Talk/Variety</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="African,Middle Eastern,Latin,Reggae,Jazz">
+        <div class="show-name"><a href="https://wfmu.org/playlists/TP">Transpacific Sound Paradise</a></div>
+        <div class="show-host">Rob Weisberg</div>
+        <div class="show-time">6-9pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(168, 55%, 45%)" onclick="toggleGenre('African')" title="African: 33%">African</span>
+          
+          <span class="pill" style="background: hsl(351, 55%, 45%)" onclick="toggleGenre('Middle Eastern')" title="Middle Eastern: 25%">Middle Eastern</span>
+          
+          <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="Latin: 18%">Latin</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 6%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 2%">Jazz</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Classical,Rock,Jazz,Country,Pop">
+        <div class="show-name"><a href="https://wfmu.org/playlists/WL">Why Do We Only Listen to Dead People?</a></div>
+        <div class="show-host">Carol Gimbel and Cullan Bryant</div>
+        <div class="show-time">6-8pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 43%">Classical</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 13%">Rock</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 7%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 7%">Country</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 5%">Pop</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">7pm</td>
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Rock,Electronic,Experimental,Jazz,Metal">
+        <div class="show-name"><a href="https://wfmu.org/playlists/GX">It's Complicated</a></div>
+        <div class="show-host">Dave Mandl</div>
+        <div class="show-time">7-8pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 74%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 6%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 5%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 3%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 3%">Metal</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Metal,Rock,Hip-Hop,Punk,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/MW">Music Of Mind Control</a></div>
+        <div class="show-host">Micah</div>
+        <div class="show-time">7-8pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 49%">Metal</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 8%">Rock</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 7%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 5%">Punk</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 5%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Rock,Electronic,Jazz,Pop,Funk">
+        <div class="show-name"><a href="https://wfmu.org/playlists/U4">"21" Lounge</a></div>
+        <div class="show-host">Don Fleming</div>
+        <div class="show-time">7-8pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 45%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 20%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 15%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 6%">Pop</span>
+          
+          <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="Funk: 5%">Funk</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Jazz,Hip-Hop,Soul,Funk,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/M4">Mahogany</a></div>
+        <div class="show-host">Bailey</div>
+        <div class="show-time">7-8pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 59%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 10%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 10%">Soul</span>
+          
+          <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="Funk: 7%">Funk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 3%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Hip-Hop,Rock,Electronic,Reggae,Soul">
+        <div class="show-name"><a href="https://wfmu.org/playlists/BJ">Put The Needle On The Record</a></div>
+        <div class="show-host">Billy Jam</div>
+        <div class="show-time">7-8pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 68%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 5%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 5%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 4%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 2%">Soul</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">8pm</td>
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Ambient,Experimental,Rock,Metal,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/OU">Out Here in the Field</a></div>
+        <div class="show-host">Amanda</div>
+        <div class="show-time">8-9pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 21%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 20%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 12%">Rock</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 11%">Metal</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 8%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Experimental,Rock,Country,Ambient,Metal">
+        <div class="show-name"><a href="https://wfmu.org/playlists/VF">Vocal Fry</a></div>
+        <div class="show-host">Dan Bodah</div>
+        <div class="show-time">8-9pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 25%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 13%">Rock</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 8%">Country</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 8%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 7%">Metal</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Country,Rock,Blues,Folk,Soul">
+        <div class="show-name"><a href="https://wfmu.org/playlists/HG">Honky Tonk Radio Girl</a></div>
+        <div class="show-host">Becky</div>
+        <div class="show-time">8-9pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 79%">Country</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 6%">Rock</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 4%">Blues</span>
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 4%">Folk</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 3%">Soul</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Soul,Blues,Funk,Reggae,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/CR">Sinner's Crossroads</a></div>
+        <div class="show-host">Kevin Nutt</div>
+        <div class="show-time">8-9pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 62%">Soul</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 16%">Blues</span>
+          
+          <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="Funk: 6%">Funk</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 4%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 3%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="1" data-genres="Soul,Blues,Funk,Jazz,Rock">
+        <div class="show-name"><a href="https://wfmu.org/playlists/SV">Downtown Soulville</a></div>
+        <div class="show-host">Mr. Fine Wine</div>
+        <div class="show-time">8-9pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 51%">Soul</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 21%">Blues</span>
+          
+          <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="Funk: 11%">Funk</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 6%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 3%">Rock</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Rock,Punk,Soul,Country,Metal">
+        <div class="show-name"><a href="https://wfmu.org/playlists/RO">Rock and Roller Derby</a></div>
+        <div class="show-host">Suzy Hotrod</div>
+        <div class="show-time">8-10pm</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 38%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 16%">Punk</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 8%">Soul</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 7%">Country</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 6%">Metal</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">9pm</td>
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Electronic,Experimental,Ambient,Punk">
+        <div class="show-name"><a href="https://wfmu.org/playlists/DN">Daniel Blumin</a></div>
+        
+        <div class="show-time">9pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 19%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 17%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 16%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 14%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 6%">Punk</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Ambient,Experimental,Electronic,Classical">
+        <div class="show-name"><a href="https://wfmu.org/playlists/F8">Freaking Out</a></div>
+        <div class="show-host">Kendraplex</div>
+        <div class="show-time">9pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 23%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 19%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 18%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 13%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 8%">Classical</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Punk,Electronic,Experimental,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/UA">Sydney</a></div>
+        
+        <div class="show-time">9pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 22%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 19%">Punk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 15%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 12%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 5%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Country,Rock,Soul,Blues,Reggae">
+        <div class="show-name"><a href="https://wfmu.org/playlists/MS">Music To Spazz By</a></div>
+        <div class="show-host">Dave the Spazz</div>
+        <div class="show-time">9pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 32%">Country</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 18%">Rock</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 12%">Soul</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 11%">Blues</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 8%">Reggae</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Punk,Metal,Soul,Blues">
+        <div class="show-name"><a href="https://wfmu.org/playlists/NK">Burn It Down!</a></div>
+        <div class="show-host">Nate K.</div>
+        <div class="show-time">9pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 36%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 10%">Punk</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 6%">Metal</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 5%">Soul</span>
+          
+          <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="Blues: 5%">Blues</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Hip-Hop,Rock,Metal,Latin,Soul">
+        <div class="show-name"><a href="https://wfmu.org/playlists/BY">Marty McSorley</a></div>
+        
+        <div class="show-time">9pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 20%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 14%">Rock</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 13%">Metal</span>
+          
+          <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="Latin: 9%">Latin</span>
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 6%">Soul</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">10pm</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <td class="show-cell" rowspan="2" data-genres="Ambient,Rock,Electronic,Experimental,Metal">
+        <div class="show-name"><a href="https://wfmu.org/playlists/UT">Blurred and Obscured</a></div>
+        <div class="show-host">Jonathan Herweg</div>
+        <div class="show-time">10pm-Mid</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 21%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 20%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 14%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 12%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 8%">Metal</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">11pm</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">12am</td>
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Soul,Funk,Jazz,Reggae,Latin">
+        <div class="show-name"><a href="https://wfmu.org/playlists/CK">Travel Zone</a></div>
+        <div class="show-host">DJ Time Traveler</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="Soul: 48%">Soul</span>
+          
+          <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="Funk: 22%">Funk</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 6%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 5%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="Latin: 4%">Latin</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Latin,Rock,Jazz,African,Reggae">
+        <div class="show-name"><a href="https://wfmu.org/playlists/F1">Radio Futura</a></div>
+        <div class="show-host">Pedro Futura</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="Latin: 66%">Latin</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 6%">Rock</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 5%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(168, 55%, 45%)" onclick="toggleGenre('African')" title="African: 4%">African</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 3%">Reggae</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Punk,Electronic,Latin,Metal">
+        <div class="show-name"><a href="https://wfmu.org/playlists/C3">Secret Canine Agents</a></div>
+        <div class="show-host">DJ Perro Caliente</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 31%">Rock</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 13%">Punk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 9%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="Latin: 7%">Latin</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 6%">Metal</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Experimental,Rock,Classical,Ambient,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/E2">Ear Racing</a></div>
+        <div class="show-host">Roman</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 22%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 20%">Rock</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 11%">Classical</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 10%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 8%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Experimental,Jazz,Classical,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/IS">Inflatable Squirrel Carcass</a></div>
+        <div class="show-host">Rich Hazelton</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 20%">Rock</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 9%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 9%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="Classical: 8%">Classical</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 8%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Electronic,Ambient,Jazz,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/AU">Anima Mundi</a></div>
+        <div class="show-host">Chinn</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 21%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 9%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 8%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 7%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 7%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Ambient,Electronic,Experimental,Rock,Reggae">
+        <div class="show-name"><a href="https://wfmu.org/playlists/C8">Clowntronics</a></div>
+        <div class="show-host">ATF</div>
+        <div class="show-time">Mid-3am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 25%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 20%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 16%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 10%">Rock</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 5%">Reggae</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">1am</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">2am</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">3am</td>
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Ambient,Electronic,Experimental,Rock,Country">
+        <div class="show-name"><a href="https://wfmu.org/playlists/S5">Shmelting</a></div>
+        <div class="show-host">Zabedon</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 22%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 14%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 13%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 10%">Rock</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 9%">Country</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Experimental,Electronic,Pop,Punk">
+        <div class="show-name"><a href="https://wfmu.org/playlists/B5">The Bonsulator</a></div>
+        <div class="show-host">DJ Bonce</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 30%">Rock</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 26%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 9%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 7%">Pop</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 4%">Punk</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Metal,Experimental,Hip-Hop,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/ZC">Buried In The Backseat</a></div>
+        <div class="show-host">Matty No Times</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 27%">Rock</span>
+          
+          <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="Metal: 8%">Metal</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 8%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="Hip-Hop: 8%">Hip-Hop</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 8%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Reggae,Punk,Jazz,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/C4">Cat Bomb! Radio</a></div>
+        <div class="show-host">Maggie Hertz!</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 18%">Rock</span>
+          
+          <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="Reggae: 12%">Reggae</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 11%">Punk</span>
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 8%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 7%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Jazz,Ambient,Rock,Electronic,Experimental">
+        <div class="show-name"><a href="https://wfmu.org/playlists/J1">Sunrise Lamentations</a></div>
+        <div class="show-host">Jeremiah</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="Jazz: 24%">Jazz</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 21%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 12%">Rock</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 11%">Electronic</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 9%">Experimental</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Ambient,Country,Experimental,Folk">
+        <div class="show-name"><a href="https://wfmu.org/playlists/FS">Showy McShowface</a></div>
+        <div class="show-host">Jim the Poet</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 32%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 12%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="Country: 10%">Country</span>
+          
+          <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="Experimental: 7%">Experimental</span>
+          
+          <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="Folk: 7%">Folk</span>
+          
+        </div>
+      </td>
+      
+      
+      
+      
+      <td class="show-cell" rowspan="3" data-genres="Rock,Ambient,Pop,Punk,Electronic">
+        <div class="show-name"><a href="https://wfmu.org/playlists/C5">Curated Chaos</a></div>
+        <div class="show-host">Zoey Beatrice</div>
+        <div class="show-time">3-6am</div>
+        <div class="genre-pills">
+          
+          <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="Rock: 31%">Rock</span>
+          
+          <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="Ambient: 14%">Ambient</span>
+          
+          <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="Pop: 9%">Pop</span>
+          
+          <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="Punk: 8%">Punk</span>
+          
+          <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="Electronic: 7%">Electronic</span>
+          
+        </div>
+      </td>
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">4am</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+    <tr>
+      <td class="hour-cell">5am</td>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+    </tr>
+    
+  </tbody>
+</table>
+</div>
+
+<!-- Table view -->
+<div class="tab-panel" id="panel-table">
+<div class="table-controls">
+  <input type="text" id="table-search" placeholder="Search shows, hosts, genres…" oninput="filterTable()">
+  <button class="clear-btn" id="clear-filter-table" style="display:none" onclick="clearFilter()">Clear genre filter</button>
+</div>
+<table class="shows-table" id="shows-table">
+  <thead>
+    <tr>
+      <th onclick="sortTable('name')" data-col="name">Show <span class="sort-arrow">↕</span></th>
+      <th onclick="sortTable('host')" data-col="host">Host <span class="sort-arrow">↕</span></th>
+      <th onclick="sortTable('day')" data-col="day">Day <span class="sort-arrow">↕</span></th>
+      <th onclick="sortTable('time')" data-col="time">Time <span class="sort-arrow">↕</span></th>
+      <th>Genres</th>
+      <th onclick="sortTable('tracks')" data-col="tracks">Tracks <span class="sort-arrow">↕</span></th>
+    </tr>
+  </thead>
+  <tbody id="table-body">
+    
+    <tr data-genres="Ambient,Electronic,Experimental,Rock,Country"
+        data-name="shmelting"
+        data-host="zabedon"
+        data-day="Monday"
+        data-dayorder="1"
+        data-time="3-6am"
+        data-tracks="967">
+      <td class="td-name"><a href="https://wfmu.org/playlists/S5">Shmelting</a></td>
+      <td class="td-host">Zabedon</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="22%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="14%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="13%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="10%">Rock</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="9%">Country</span>
+        
+      </td>
+      <td class="td-tracks">967</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Experimental,Pop,Country"
+        data-name="techtonic"
+        data-host="mark hurst"
+        data-day="Monday"
+        data-dayorder="2"
+        data-time="6-7pm"
+        data-tracks="1076">
+      <td class="td-name"><a href="https://wfmu.org/playlists/TD">Techtonic</a></td>
+      <td class="td-host">Mark Hurst</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">6-7pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="31%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="19%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="13%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="6%">Pop</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="5%">Country</span>
+        
+      </td>
+      <td class="td-tracks">1,076</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Electronic,Pop,Soul"
+        data-name="wake"
+        data-host="clay pigeon"
+        data-day="Monday"
+        data-dayorder="3"
+        data-time="6-9am"
+        data-tracks="14131">
+      <td class="td-name"><a href="https://wfmu.org/playlists/WA">Wake</a></td>
+      <td class="td-host">Clay Pigeon</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">6-9am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="45%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="8%">Punk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="8%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="8%">Pop</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="4%">Soul</span>
+        
+      </td>
+      <td class="td-tracks">14,131</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Experimental,Jazz,Metal"
+        data-name="it's complicated"
+        data-host="dave mandl"
+        data-day="Monday"
+        data-dayorder="4"
+        data-time="7-8pm"
+        data-tracks="1462">
+      <td class="td-name"><a href="https://wfmu.org/playlists/GX">It's Complicated</a></td>
+      <td class="td-host">Dave Mandl</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">7-8pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="74%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="6%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="5%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="3%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="3%">Metal</span>
+        
+      </td>
+      <td class="td-tracks">1,462</td>
+    </tr>
+    
+    <tr data-genres="Ambient,Experimental,Rock,Metal,Electronic"
+        data-name="out here in the field"
+        data-host="amanda"
+        data-day="Monday"
+        data-dayorder="5"
+        data-time="8-9pm"
+        data-tracks="539">
+      <td class="td-name"><a href="https://wfmu.org/playlists/OU">Out Here in the Field</a></td>
+      <td class="td-host">Amanda</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">8-9pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="21%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="20%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="12%">Rock</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="11%">Metal</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="8%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">539</td>
+    </tr>
+    
+    <tr data-genres="Rock,Country,Soul,Folk,Pop"
+        data-name="surface noise"
+        data-host="joe mcgasko"
+        data-day="Monday"
+        data-dayorder="6"
+        data-time="9am-Noon"
+        data-tracks="34064">
+      <td class="td-name"><a href="https://wfmu.org/playlists/SN">Surface Noise</a></td>
+      <td class="td-host">Joe McGasko</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">9am-Noon</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="25%">Rock</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="16%">Country</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="9%">Soul</span>
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="6%">Folk</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="6%">Pop</span>
+        
+      </td>
+      <td class="td-tracks">34,064</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Experimental,Ambient,Punk"
+        data-name="daniel blumin"
+        data-host=""
+        data-day="Monday"
+        data-dayorder="7"
+        data-time="9pm-Mid"
+        data-tracks="22049">
+      <td class="td-name"><a href="https://wfmu.org/playlists/DN">Daniel Blumin</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">9pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="19%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="17%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="16%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="14%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="6%">Punk</span>
+        
+      </td>
+      <td class="td-tracks">22,049</td>
+    </tr>
+    
+    <tr data-genres="Soul,Funk,Jazz,Reggae,Latin"
+        data-name="travel zone"
+        data-host="dj time traveler"
+        data-day="Monday"
+        data-dayorder="8"
+        data-time="Mid-3am"
+        data-tracks="14929">
+      <td class="td-name"><a href="https://wfmu.org/playlists/CK">Travel Zone</a></td>
+      <td class="td-host">DJ Time Traveler</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="48%">Soul</span>
+        
+        <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="22%">Funk</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="6%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="5%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="4%">Latin</span>
+        
+      </td>
+      <td class="td-tracks">14,929</td>
+    </tr>
+    
+    <tr data-genres="Rock,Country,Pop,Punk,Soul"
+        data-name="three chord monte"
+        data-host="joe belock"
+        data-day="Monday"
+        data-dayorder="9"
+        data-time="Noon-3pm"
+        data-tracks="11083">
+      <td class="td-name"><a href="https://wfmu.org/playlists/TM">Three Chord Monte</a></td>
+      <td class="td-host">Joe Belock</td>
+      <td class="td-day">Monday</td>
+      <td class="td-time">Noon-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="42%">Rock</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="10%">Country</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="8%">Pop</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="8%">Punk</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="6%">Soul</span>
+        
+      </td>
+      <td class="td-tracks">11,083</td>
+    </tr>
+    
+    <tr data-genres="Rock,Experimental,Electronic,Pop,Punk"
+        data-name="the bonsulator"
+        data-host="dj bonce"
+        data-day="Tuesday"
+        data-dayorder="10"
+        data-time="3-6am"
+        data-tracks="1391">
+      <td class="td-name"><a href="https://wfmu.org/playlists/B5">The Bonsulator</a></td>
+      <td class="td-host">DJ Bonce</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="30%">Rock</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="26%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="9%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="7%">Pop</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="4%">Punk</span>
+        
+      </td>
+      <td class="td-tracks">1,391</td>
+    </tr>
+    
+    <tr data-genres="Rock,Jazz,Electronic,Punk,Experimental"
+        data-name="spin age blasters"
+        data-host="creamo coyl"
+        data-day="Tuesday"
+        data-dayorder="11"
+        data-time="3-6pm"
+        data-tracks="11807">
+      <td class="td-name"><a href="https://wfmu.org/playlists/EH">Spin Age Blasters</a></td>
+      <td class="td-host">Creamo Coyl</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">3-6pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="22%">Rock</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="19%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="13%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="12%">Punk</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="12%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">11,807</td>
+    </tr>
+    
+    <tr data-genres="Rock,Hip-Hop,Electronic,Pop,Soul"
+        data-name="bucci"
+        data-host=""
+        data-day="Tuesday"
+        data-dayorder="12"
+        data-time="6-7pm"
+        data-tracks="1591">
+      <td class="td-name"><a href="https://wfmu.org/playlists/B2">Bucci</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">6-7pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="22%">Rock</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="17%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="10%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="8%">Pop</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="7%">Soul</span>
+        
+      </td>
+      <td class="td-tracks">1,591</td>
+    </tr>
+    
+    <tr data-genres="Metal,Rock,Hip-Hop,Punk,Country"
+        data-name="music of mind control"
+        data-host="micah"
+        data-day="Tuesday"
+        data-dayorder="13"
+        data-time="7-8pm"
+        data-tracks="4000">
+      <td class="td-name"><a href="https://wfmu.org/playlists/MW">Music Of Mind Control</a></td>
+      <td class="td-host">Micah</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">7-8pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="49%">Metal</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="8%">Rock</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="7%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="5%">Punk</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="5%">Country</span>
+        
+      </td>
+      <td class="td-tracks">4,000</td>
+    </tr>
+    
+    <tr data-genres="Experimental,Rock,Country,Ambient,Metal"
+        data-name="vocal fry"
+        data-host="dan bodah"
+        data-day="Tuesday"
+        data-dayorder="14"
+        data-time="8-9pm"
+        data-tracks="6956">
+      <td class="td-name"><a href="https://wfmu.org/playlists/VF">Vocal Fry</a></td>
+      <td class="td-host">Dan Bodah</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">8-9pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="25%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="13%">Rock</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="8%">Country</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="8%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="7%">Metal</span>
+        
+      </td>
+      <td class="td-tracks">6,956</td>
+    </tr>
+    
+    <tr data-genres="Rock,Ambient,Funk,Electronic,Metal"
+        data-name="garbage time"
+        data-host="matt warwick"
+        data-day="Tuesday"
+        data-dayorder="15"
+        data-time="9am-Noon"
+        data-tracks="14420">
+      <td class="td-name"><a href="https://wfmu.org/playlists/GT">Garbage Time</a></td>
+      <td class="td-host">Matt Warwick</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">9am-Noon</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="29%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="10%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="7%">Funk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="7%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="6%">Metal</span>
+        
+      </td>
+      <td class="td-tracks">14,420</td>
+    </tr>
+    
+    <tr data-genres="Rock,Ambient,Experimental,Electronic,Classical"
+        data-name="freaking out"
+        data-host="kendraplex"
+        data-day="Tuesday"
+        data-dayorder="16"
+        data-time="9pm-Mid"
+        data-tracks="3278">
+      <td class="td-name"><a href="https://wfmu.org/playlists/F8">Freaking Out</a></td>
+      <td class="td-host">Kendraplex</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">9pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="23%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="19%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="18%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="13%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="8%">Classical</span>
+        
+      </td>
+      <td class="td-tracks">3,278</td>
+    </tr>
+    
+    <tr data-genres="Latin,Rock,Jazz,African,Reggae"
+        data-name="radio futura"
+        data-host="pedro futura"
+        data-day="Tuesday"
+        data-dayorder="17"
+        data-time="Mid-3am"
+        data-tracks="3068">
+      <td class="td-name"><a href="https://wfmu.org/playlists/F1">Radio Futura</a></td>
+      <td class="td-host">Pedro Futura</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="66%">Latin</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="6%">Rock</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="5%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(168, 55%, 45%)" onclick="toggleGenre('African')" title="4%">African</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="3%">Reggae</span>
+        
+      </td>
+      <td class="td-tracks">3,068</td>
+    </tr>
+    
+    <tr data-genres="Rock,Folk,Pop,Experimental,Country"
+        data-name="feelings"
+        data-host="michele with one "l""
+        data-day="Tuesday"
+        data-dayorder="18"
+        data-time="Noon-3pm"
+        data-tracks="10321">
+      <td class="td-name"><a href="https://wfmu.org/playlists/CM">Feelings</a></td>
+      <td class="td-host">Michele with One "L"</td>
+      <td class="td-day">Tuesday</td>
+      <td class="td-time">Noon-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="32%">Rock</span>
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="8%">Folk</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="7%">Pop</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="6%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="6%">Country</span>
+        
+      </td>
+      <td class="td-tracks">10,321</td>
+    </tr>
+    
+    <tr data-genres="Rock,Metal,Experimental,Hip-Hop,Electronic"
+        data-name="buried in the backseat"
+        data-host="matty no times"
+        data-day="Wednesday"
+        data-dayorder="19"
+        data-time="3-6am"
+        data-tracks="3685">
+      <td class="td-name"><a href="https://wfmu.org/playlists/ZC">Buried In The Backseat</a></td>
+      <td class="td-host">Matty No Times</td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="27%">Rock</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="8%">Metal</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="8%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="8%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="8%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">3,685</td>
+    </tr>
+    
+    <tr data-genres="Rock,Jazz,Country,Pop,Folk"
+        data-name="irwin chusid"
+        data-host=""
+        data-day="Wednesday"
+        data-dayorder="20"
+        data-time="3-6pm"
+        data-tracks="42150">
+      <td class="td-name"><a href="https://wfmu.org/playlists/IC">Irwin Chusid</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">3-6pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="28%">Rock</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="20%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="6%">Country</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="6%">Pop</span>
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="5%">Folk</span>
+        
+      </td>
+      <td class="td-tracks">42,150</td>
+    </tr>
+    
+    <tr data-genres="Classical,Jazz,Hip-Hop,Rock,Experimental"
+        data-name="seven second delay"
+        data-host="andy and ken"
+        data-day="Wednesday"
+        data-dayorder="21"
+        data-time="6-7pm"
+        data-tracks="793">
+      <td class="td-name"><a href="https://wfmu.org/playlists/SD">Seven Second Delay</a></td>
+      <td class="td-host">Andy and Ken</td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">6-7pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="63%">Classical</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="8%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="5%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="5%">Rock</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="4%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">793</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Jazz,Pop,Funk"
+        data-name=""21" lounge"
+        data-host="don fleming"
+        data-day="Wednesday"
+        data-dayorder="22"
+        data-time="7-8pm"
+        data-tracks="664">
+      <td class="td-name"><a href="https://wfmu.org/playlists/U4">"21" Lounge</a></td>
+      <td class="td-host">Don Fleming</td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">7-8pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="45%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="20%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="15%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="6%">Pop</span>
+        
+        <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="5%">Funk</span>
+        
+      </td>
+      <td class="td-tracks">664</td>
+    </tr>
+    
+    <tr data-genres="Country,Rock,Blues,Folk,Soul"
+        data-name="honky tonk radio girl"
+        data-host="becky"
+        data-day="Wednesday"
+        data-dayorder="23"
+        data-time="8-9pm"
+        data-tracks="12467">
+      <td class="td-name"><a href="https://wfmu.org/playlists/HG">Honky Tonk Radio Girl</a></td>
+      <td class="td-host">Becky</td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">8-9pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="79%">Country</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="6%">Rock</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="4%">Blues</span>
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="4%">Folk</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="3%">Soul</span>
+        
+      </td>
+      <td class="td-tracks">12,467</td>
+    </tr>
+    
+    <tr data-genres="Rock,Experimental,Electronic,Metal,Classical"
+        data-name="ken"
+        data-host=""
+        data-day="Wednesday"
+        data-dayorder="24"
+        data-time="9am-Noon"
+        data-tracks="2180">
+      <td class="td-name"><a href="https://wfmu.org/playlists/KF">Ken</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">9am-Noon</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="30%">Rock</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="12%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="7%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="7%">Metal</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="6%">Classical</span>
+        
+      </td>
+      <td class="td-tracks">2,180</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Electronic,Experimental,Country"
+        data-name="sydney"
+        data-host=""
+        data-day="Wednesday"
+        data-dayorder="25"
+        data-time="9pm-Mid"
+        data-tracks="1337">
+      <td class="td-name"><a href="https://wfmu.org/playlists/UA">Sydney</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">9pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="22%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="19%">Punk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="15%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="12%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="5%">Country</span>
+        
+      </td>
+      <td class="td-tracks">1,337</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Electronic,Latin,Metal"
+        data-name="secret canine agents"
+        data-host="dj perro caliente"
+        data-day="Wednesday"
+        data-dayorder="26"
+        data-time="Mid-3am"
+        data-tracks="9731">
+      <td class="td-name"><a href="https://wfmu.org/playlists/C3">Secret Canine Agents</a></td>
+      <td class="td-host">DJ Perro Caliente</td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="31%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="13%">Punk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="9%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="7%">Latin</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="6%">Metal</span>
+        
+      </td>
+      <td class="td-tracks">9,731</td>
+    </tr>
+    
+    <tr data-genres="Electronic,Ambient,Experimental,Rock,Classical"
+        data-name="polyglot"
+        data-host="jesse dorris"
+        data-day="Wednesday"
+        data-dayorder="27"
+        data-time="Noon-3pm"
+        data-tracks="12210">
+      <td class="td-name"><a href="https://wfmu.org/playlists/PX">Polyglot</a></td>
+      <td class="td-host">Jesse Dorris</td>
+      <td class="td-day">Wednesday</td>
+      <td class="td-time">Noon-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="30%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="24%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="13%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="7%">Rock</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="5%">Classical</span>
+        
+      </td>
+      <td class="td-tracks">12,210</td>
+    </tr>
+    
+    <tr data-genres="Rock,Reggae,Punk,Jazz,Electronic"
+        data-name="cat bomb! radio"
+        data-host="maggie hertz!"
+        data-day="Thursday"
+        data-dayorder="28"
+        data-time="3-6am"
+        data-tracks="4339">
+      <td class="td-name"><a href="https://wfmu.org/playlists/C4">Cat Bomb! Radio</a></td>
+      <td class="td-host">Maggie Hertz!</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="18%">Rock</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="12%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="11%">Punk</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="8%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="7%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">4,339</td>
+    </tr>
+    
+    <tr data-genres="Rock,Ambient,Classical,Experimental,Jazz"
+        data-name="strength through failure"
+        data-host="fabio"
+        data-day="Thursday"
+        data-dayorder="29"
+        data-time="3-6pm"
+        data-tracks="1147">
+      <td class="td-name"><a href="https://wfmu.org/playlists/FR">Strength Through Failure</a></td>
+      <td class="td-host">Fabio</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">3-6pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="24%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="15%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="14%">Classical</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="13%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="10%">Jazz</span>
+        
+      </td>
+      <td class="td-tracks">1,147</td>
+    </tr>
+    
+    <tr data-genres="Jazz,Folk,Electronic,Classical,Experimental"
+        data-name="miracle nutrition"
+        data-host="hearty white"
+        data-day="Thursday"
+        data-dayorder="30"
+        data-time="6-7pm"
+        data-tracks="1699">
+      <td class="td-name"><a href="https://wfmu.org/playlists/HA">Miracle Nutrition</a></td>
+      <td class="td-host">Hearty White</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">6-7pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="41%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="12%">Folk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="11%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="10%">Classical</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="10%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">1,699</td>
+    </tr>
+    
+    <tr data-genres="Jazz,Hip-Hop,Soul,Funk,Electronic"
+        data-name="mahogany"
+        data-host="bailey"
+        data-day="Thursday"
+        data-dayorder="31"
+        data-time="7-8pm"
+        data-tracks="2773">
+      <td class="td-name"><a href="https://wfmu.org/playlists/M4">Mahogany</a></td>
+      <td class="td-host">Bailey</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">7-8pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="59%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="10%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="10%">Soul</span>
+        
+        <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="7%">Funk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="3%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">2,773</td>
+    </tr>
+    
+    <tr data-genres="Soul,Blues,Funk,Reggae,Country"
+        data-name="sinner's crossroads"
+        data-host="kevin nutt"
+        data-day="Thursday"
+        data-dayorder="32"
+        data-time="8-9pm"
+        data-tracks="889">
+      <td class="td-name"><a href="https://wfmu.org/playlists/CR">Sinner's Crossroads</a></td>
+      <td class="td-host">Kevin Nutt</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">8-9pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="62%">Soul</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="16%">Blues</span>
+        
+        <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="6%">Funk</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="4%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="3%">Country</span>
+        
+      </td>
+      <td class="td-tracks">889</td>
+    </tr>
+    
+    <tr data-genres="Rock,Reggae,Jazz,Soul,Latin"
+        data-name="this is the modern world"
+        data-host="trouble"
+        data-day="Thursday"
+        data-dayorder="33"
+        data-time="9am-Noon"
+        data-tracks="39165">
+      <td class="td-name"><a href="https://wfmu.org/playlists/LM">This Is The Modern World</a></td>
+      <td class="td-host">Trouble</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">9am-Noon</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="12%">Rock</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="11%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="11%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="9%">Soul</span>
+        
+        <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="8%">Latin</span>
+        
+      </td>
+      <td class="td-tracks">39,165</td>
+    </tr>
+    
+    <tr data-genres="Country,Rock,Soul,Blues,Reggae"
+        data-name="music to spazz by"
+        data-host="dave the spazz"
+        data-day="Thursday"
+        data-dayorder="34"
+        data-time="9pm-Mid"
+        data-tracks="10344">
+      <td class="td-name"><a href="https://wfmu.org/playlists/MS">Music To Spazz By</a></td>
+      <td class="td-host">Dave the Spazz</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">9pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="32%">Country</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="18%">Rock</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="12%">Soul</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="11%">Blues</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="8%">Reggae</span>
+        
+      </td>
+      <td class="td-tracks">10,344</td>
+    </tr>
+    
+    <tr data-genres="Experimental,Rock,Classical,Ambient,Electronic"
+        data-name="ear racing"
+        data-host="roman"
+        data-day="Thursday"
+        data-dayorder="35"
+        data-time="Mid-3am"
+        data-tracks="571">
+      <td class="td-name"><a href="https://wfmu.org/playlists/E2">Ear Racing</a></td>
+      <td class="td-host">Roman</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="22%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="20%">Rock</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="11%">Classical</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="10%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="8%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">571</td>
+    </tr>
+    
+    <tr data-genres="Electronic,Rock,Experimental,Middle Eastern,Ambient"
+        data-name="push button heaven"
+        data-host="jody peyote"
+        data-day="Thursday"
+        data-dayorder="36"
+        data-time="Noon-3pm"
+        data-tracks="3193">
+      <td class="td-name"><a href="https://wfmu.org/playlists/P2">Push Button Heaven</a></td>
+      <td class="td-host">Jody Peyote</td>
+      <td class="td-day">Thursday</td>
+      <td class="td-time">Noon-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="20%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="17%">Rock</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="13%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(351, 55%, 45%)" onclick="toggleGenre('Middle Eastern')" title="10%">Middle Eastern</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="9%">Ambient</span>
+        
+      </td>
+      <td class="td-tracks">3,193</td>
+    </tr>
+    
+    <tr data-genres="Jazz,Ambient,Rock,Electronic,Experimental"
+        data-name="sunrise lamentations"
+        data-host="jeremiah"
+        data-day="Friday"
+        data-dayorder="37"
+        data-time="3-6am"
+        data-tracks="1501">
+      <td class="td-name"><a href="https://wfmu.org/playlists/J1">Sunrise Lamentations</a></td>
+      <td class="td-host">Jeremiah</td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="24%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="21%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="12%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="11%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="9%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">1,501</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Ambient,Punk,Pop"
+        data-name="mona"
+        data-host=""
+        data-day="Friday"
+        data-dayorder="38"
+        data-time="3-6pm"
+        data-tracks="11023">
+      <td class="td-name"><a href="https://wfmu.org/playlists/M1">Mona</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">3-6pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="23%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="21%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="9%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="7%">Punk</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="6%">Pop</span>
+        
+      </td>
+      <td class="td-tracks">11,023</td>
+    </tr>
+    
+    <tr data-genres="Talk/Variety"
+        data-name="ask alan"
+        data-host=""
+        data-day="Friday"
+        data-dayorder="39"
+        data-time="6-7pm"
+        data-tracks="27">
+      <td class="td-name"><a href="https://wfmu.org/playlists/AQ">Ask Alan</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">6-7pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Talk/Variety')" title="100%">Talk/Variety</span>
+        
+      </td>
+      <td class="td-tracks">27</td>
+    </tr>
+    
+    <tr data-genres="Hip-Hop,Rock,Electronic,Reggae,Soul"
+        data-name="put the needle on the record"
+        data-host="billy jam"
+        data-day="Friday"
+        data-dayorder="40"
+        data-time="7-8pm"
+        data-tracks="25121">
+      <td class="td-name"><a href="https://wfmu.org/playlists/BJ">Put The Needle On The Record</a></td>
+      <td class="td-host">Billy Jam</td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">7-8pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="68%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="5%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="5%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="4%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="2%">Soul</span>
+        
+      </td>
+      <td class="td-tracks">25,121</td>
+    </tr>
+    
+    <tr data-genres="Soul,Blues,Funk,Jazz,Rock"
+        data-name="downtown soulville"
+        data-host="mr. fine wine"
+        data-day="Friday"
+        data-dayorder="41"
+        data-time="8-9pm"
+        data-tracks="1472">
+      <td class="td-name"><a href="https://wfmu.org/playlists/SV">Downtown Soulville</a></td>
+      <td class="td-host">Mr. Fine Wine</td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">8-9pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="51%">Soul</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="21%">Blues</span>
+        
+        <span class="pill" style="background: hsl(293, 55%, 45%)" onclick="toggleGenre('Funk')" title="11%">Funk</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="6%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="3%">Rock</span>
+        
+      </td>
+      <td class="td-tracks">1,472</td>
+    </tr>
+    
+    <tr data-genres="Rock,Jazz,Ambient,Electronic,Experimental"
+        data-name="ja in the am"
+        data-host="john allen"
+        data-day="Friday"
+        data-dayorder="42"
+        data-time="9am-Noon"
+        data-tracks="26587">
+      <td class="td-name"><a href="https://wfmu.org/playlists/JA">JA In The AM</a></td>
+      <td class="td-host">John Allen</td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">9am-Noon</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="22%">Rock</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="16%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="10%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="9%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="9%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">26,587</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Metal,Soul,Blues"
+        data-name="burn it down!"
+        data-host="nate k."
+        data-day="Friday"
+        data-dayorder="43"
+        data-time="9pm-Mid"
+        data-tracks="19483">
+      <td class="td-name"><a href="https://wfmu.org/playlists/NK">Burn It Down!</a></td>
+      <td class="td-host">Nate K.</td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">9pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="36%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="10%">Punk</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="6%">Metal</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="5%">Soul</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="5%">Blues</span>
+        
+      </td>
+      <td class="td-tracks">19,483</td>
+    </tr>
+    
+    <tr data-genres="Rock,Experimental,Jazz,Classical,Electronic"
+        data-name="inflatable squirrel carcass"
+        data-host="rich hazelton"
+        data-day="Friday"
+        data-dayorder="44"
+        data-time="Mid-3am"
+        data-tracks="37071">
+      <td class="td-name"><a href="https://wfmu.org/playlists/IS">Inflatable Squirrel Carcass</a></td>
+      <td class="td-host">Rich Hazelton</td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="20%">Rock</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="9%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="9%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="8%">Classical</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="8%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">37,071</td>
+    </tr>
+    
+    <tr data-genres="Rock,Metal,Punk,Electronic,Experimental"
+        data-name="jessica"
+        data-host=""
+        data-day="Friday"
+        data-dayorder="45"
+        data-time="Noon-3pm"
+        data-tracks="2544">
+      <td class="td-name"><a href="https://wfmu.org/playlists/JR">Jessica</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Friday</td>
+      <td class="td-time">Noon-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="23%">Rock</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="12%">Metal</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="9%">Punk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="9%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="8%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">2,544</td>
+    </tr>
+    
+    <tr data-genres="Country,Blues,Rock,Soul,Reggae"
+        data-name="fool's paradise"
+        data-host="rex"
+        data-day="Saturday"
+        data-dayorder="46"
+        data-time="1-3pm"
+        data-tracks="8817">
+      <td class="td-name"><a href="https://wfmu.org/playlists/FP">Fool's Paradise</a></td>
+      <td class="td-host">Rex</td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">1-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="27%">Country</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="26%">Blues</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="12%">Rock</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="9%">Soul</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="7%">Reggae</span>
+        
+      </td>
+      <td class="td-tracks">8,817</td>
+    </tr>
+    
+    <tr data-genres="Country,Rock,Soul,Blues,Jazz"
+        data-name="michael shelley"
+        data-host=""
+        data-day="Saturday"
+        data-dayorder="47"
+        data-time="11am-1pm"
+        data-tracks="36469">
+      <td class="td-name"><a href="https://wfmu.org/playlists/SH">Michael Shelley</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">11am-1pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="31%">Country</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="18%">Rock</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="11%">Soul</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="10%">Blues</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="6%">Jazz</span>
+        
+      </td>
+      <td class="td-tracks">36,469</td>
+    </tr>
+    
+    <tr data-genres="Rock,Ambient,Country,Experimental,Folk"
+        data-name="showy mcshowface"
+        data-host="jim the poet"
+        data-day="Saturday"
+        data-dayorder="48"
+        data-time="3-6am"
+        data-tracks="1076">
+      <td class="td-name"><a href="https://wfmu.org/playlists/FS">Showy McShowface</a></td>
+      <td class="td-host">Jim the Poet</td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="32%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="12%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="10%">Country</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="7%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="7%">Folk</span>
+        
+      </td>
+      <td class="td-tracks">1,076</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Country,Pop,Blues"
+        data-name="todd-o-phonic todd"
+        data-host=""
+        data-day="Saturday"
+        data-dayorder="49"
+        data-time="3-6pm"
+        data-tracks="28018">
+      <td class="td-name"><a href="https://wfmu.org/playlists/TA">Todd-o-phonic Todd</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">3-6pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="54%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="9%">Punk</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="9%">Country</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="8%">Pop</span>
+        
+        <span class="pill" style="background: hsl(224, 55%, 45%)" onclick="toggleGenre('Blues')" title="5%">Blues</span>
+        
+      </td>
+      <td class="td-tracks">28,018</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Jazz,Ambient,Electronic"
+        data-name="currents"
+        data-host="brian d"
+        data-day="Saturday"
+        data-dayorder="50"
+        data-time="6-9am"
+        data-tracks="6524">
+      <td class="td-name"><a href="https://wfmu.org/playlists/CV">Currents</a></td>
+      <td class="td-host">Brian D</td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">6-9am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="39%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="9%">Punk</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="9%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="6%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="5%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">6,524</td>
+    </tr>
+    
+    <tr data-genres="African,Middle Eastern,Latin,Reggae,Jazz"
+        data-name="transpacific sound paradise"
+        data-host="rob weisberg"
+        data-day="Saturday"
+        data-dayorder="51"
+        data-time="6-9pm"
+        data-tracks="1552">
+      <td class="td-name"><a href="https://wfmu.org/playlists/TP">Transpacific Sound Paradise</a></td>
+      <td class="td-host">Rob Weisberg</td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">6-9pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(168, 55%, 45%)" onclick="toggleGenre('African')" title="33%">African</span>
+        
+        <span class="pill" style="background: hsl(351, 55%, 45%)" onclick="toggleGenre('Middle Eastern')" title="25%">Middle Eastern</span>
+        
+        <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="18%">Latin</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="6%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="2%">Jazz</span>
+        
+      </td>
+      <td class="td-tracks">1,552</td>
+    </tr>
+    
+    <tr data-genres="Folk,Rock,Ambient,Experimental,Country"
+        data-name="everybody's songs"
+        data-host="cricket"
+        data-day="Saturday"
+        data-dayorder="52"
+        data-time="9-11am"
+        data-tracks="2462">
+      <td class="td-name"><a href="https://wfmu.org/playlists/C7">Everybody's Songs</a></td>
+      <td class="td-host">Cricket</td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">9-11am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(305, 55%, 45%)" onclick="toggleGenre('Folk')" title="27%">Folk</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="17%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="14%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="13%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="9%">Country</span>
+        
+      </td>
+      <td class="td-tracks">2,462</td>
+    </tr>
+    
+    <tr data-genres="Hip-Hop,Rock,Metal,Latin,Soul"
+        data-name="marty mcsorley"
+        data-host=""
+        data-day="Saturday"
+        data-dayorder="53"
+        data-time="9pm-Mid"
+        data-tracks="30496">
+      <td class="td-name"><a href="https://wfmu.org/playlists/BY">Marty McSorley</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">9pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="20%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="14%">Rock</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="13%">Metal</span>
+        
+        <span class="pill" style="background: hsl(6, 55%, 45%)" onclick="toggleGenre('Latin')" title="9%">Latin</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="6%">Soul</span>
+        
+      </td>
+      <td class="td-tracks">30,496</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Ambient,Jazz,Country"
+        data-name="anima mundi"
+        data-host="chinn"
+        data-day="Saturday"
+        data-dayorder="54"
+        data-time="Mid-3am"
+        data-tracks="1472">
+      <td class="td-name"><a href="https://wfmu.org/playlists/AU">Anima Mundi</a></td>
+      <td class="td-host">Chinn</td>
+      <td class="td-day">Saturday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="21%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="9%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="8%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="7%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="7%">Country</span>
+        
+      </td>
+      <td class="td-tracks">1,472</td>
+    </tr>
+    
+    <tr data-genres="Ambient,Rock,Electronic,Experimental,Metal"
+        data-name="blurred and obscured"
+        data-host="jonathan herweg"
+        data-day="Sunday"
+        data-dayorder="55"
+        data-time="10pm-Mid"
+        data-tracks="10725">
+      <td class="td-name"><a href="https://wfmu.org/playlists/UT">Blurred and Obscured</a></td>
+      <td class="td-host">Jonathan Herweg</td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">10pm-Mid</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="21%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="20%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="14%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="12%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="8%">Metal</span>
+        
+      </td>
+      <td class="td-tracks">10,725</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Metal,Electronic,Hip-Hop"
+        data-name="paul bruno"
+        data-host=""
+        data-day="Sunday"
+        data-dayorder="56"
+        data-time="3-5pm"
+        data-tracks="8754">
+      <td class="td-name"><a href="https://wfmu.org/playlists/PO">Paul Bruno</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">3-5pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="42%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="23%">Punk</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="7%">Metal</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="5%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="4%">Hip-Hop</span>
+        
+      </td>
+      <td class="td-tracks">8,754</td>
+    </tr>
+    
+    <tr data-genres="Rock,Ambient,Pop,Punk,Electronic"
+        data-name="curated chaos"
+        data-host="zoey beatrice"
+        data-day="Sunday"
+        data-dayorder="57"
+        data-time="3-6am"
+        data-tracks="3372">
+      <td class="td-name"><a href="https://wfmu.org/playlists/C5">Curated Chaos</a></td>
+      <td class="td-host">Zoey Beatrice</td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">3-6am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="31%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="14%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="9%">Pop</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="8%">Punk</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="7%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">3,372</td>
+    </tr>
+    
+    <tr data-genres="Rock,Electronic,Ambient,Hip-Hop,Experimental"
+        data-name="radio row"
+        data-host=""
+        data-day="Sunday"
+        data-dayorder="58"
+        data-time="5-6pm"
+        data-tracks="4140">
+      <td class="td-name"><a href="https://wfmu.org/playlists/R1">Radio Row</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">5-6pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="20%">Rock</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="9%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="8%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="8%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="6%">Experimental</span>
+        
+      </td>
+      <td class="td-tracks">4,140</td>
+    </tr>
+    
+    <tr data-genres="Classical,Rock,Jazz,Country,Pop"
+        data-name="why do we only listen to dead people?"
+        data-host="carol gimbel and cullan bryant"
+        data-day="Sunday"
+        data-dayorder="59"
+        data-time="6-8pm"
+        data-tracks="1297">
+      <td class="td-name"><a href="https://wfmu.org/playlists/WL">Why Do We Only Listen to Dead People?</a></td>
+      <td class="td-host">Carol Gimbel and Cullan Bryant</td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">6-8pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="43%">Classical</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="13%">Rock</span>
+        
+        <span class="pill" style="background: hsl(45, 55%, 45%)" onclick="toggleGenre('Jazz')" title="7%">Jazz</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="7%">Country</span>
+        
+        <span class="pill" style="background: hsl(280, 55%, 45%)" onclick="toggleGenre('Pop')" title="5%">Pop</span>
+        
+      </td>
+      <td class="td-tracks">1,297</td>
+    </tr>
+    
+    <tr data-genres="Rock,Ambient,Electronic,Experimental,Classical"
+        data-name="serious moonlight sonatas"
+        data-host="carol"
+        data-day="Sunday"
+        data-dayorder="60"
+        data-time="6-9am"
+        data-tracks="14213">
+      <td class="td-name"><a href="https://wfmu.org/playlists/MJ">Serious Moonlight Sonatas</a></td>
+      <td class="td-host">Carol</td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">6-9am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="22%">Rock</span>
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="21%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="21%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="10%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(1, 55%, 45%)" onclick="toggleGenre('Classical')" title="6%">Classical</span>
+        
+      </td>
+      <td class="td-tracks">14,213</td>
+    </tr>
+    
+    <tr data-genres="Rock,Punk,Soul,Country,Metal"
+        data-name="rock and roller derby"
+        data-host="suzy hotrod"
+        data-day="Sunday"
+        data-dayorder="61"
+        data-time="8-10pm"
+        data-tracks="10896">
+      <td class="td-name"><a href="https://wfmu.org/playlists/RO">Rock and Roller Derby</a></td>
+      <td class="td-host">Suzy Hotrod</td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">8-10pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="38%">Rock</span>
+        
+        <span class="pill" style="background: hsl(78, 55%, 45%)" onclick="toggleGenre('Punk')" title="16%">Punk</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="8%">Soul</span>
+        
+        <span class="pill" style="background: hsl(311, 55%, 45%)" onclick="toggleGenre('Country')" title="7%">Country</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="6%">Metal</span>
+        
+      </td>
+      <td class="td-tracks">10,896</td>
+    </tr>
+    
+    <tr data-genres="Reggae,Metal,Soul,Hip-Hop,Electronic"
+        data-name="mystic sound"
+        data-host=""
+        data-day="Sunday"
+        data-dayorder="62"
+        data-time="9am-Noon"
+        data-tracks="481">
+      <td class="td-name"><a href="https://wfmu.org/playlists/YT">Mystic Sound</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">9am-Noon</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="96%">Reggae</span>
+        
+        <span class="pill" style="background: hsl(331, 55%, 45%)" onclick="toggleGenre('Metal')" title="1%">Metal</span>
+        
+        <span class="pill" style="background: hsl(99, 55%, 45%)" onclick="toggleGenre('Soul')" title="1%">Soul</span>
+        
+        <span class="pill" style="background: hsl(71, 55%, 45%)" onclick="toggleGenre('Hip-Hop')" title="1%">Hip-Hop</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="0%">Electronic</span>
+        
+      </td>
+      <td class="td-tracks">481</td>
+    </tr>
+    
+    <tr data-genres="Ambient,Electronic,Experimental,Rock,Reggae"
+        data-name="clowntronics"
+        data-host="atf"
+        data-day="Sunday"
+        data-dayorder="63"
+        data-time="Mid-3am"
+        data-tracks="936">
+      <td class="td-name"><a href="https://wfmu.org/playlists/C8">Clowntronics</a></td>
+      <td class="td-host">ATF</td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">Mid-3am</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(170, 55%, 45%)" onclick="toggleGenre('Ambient')" title="25%">Ambient</span>
+        
+        <span class="pill" style="background: hsl(109, 55%, 45%)" onclick="toggleGenre('Electronic')" title="20%">Electronic</span>
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Experimental')" title="16%">Experimental</span>
+        
+        <span class="pill" style="background: hsl(301, 55%, 45%)" onclick="toggleGenre('Rock')" title="10%">Rock</span>
+        
+        <span class="pill" style="background: hsl(345, 55%, 45%)" onclick="toggleGenre('Reggae')" title="5%">Reggae</span>
+        
+      </td>
+      <td class="td-tracks">936</td>
+    </tr>
+    
+    <tr data-genres="Talk/Variety"
+        data-name="the glen jones radio programme"
+        data-host=""
+        data-day="Sunday"
+        data-dayorder="64"
+        data-time="Noon-3pm"
+        data-tracks="0">
+      <td class="td-name"><a href="https://wfmu.orghttps://www.wfmu.org/Playlists/GJ/archives.html">The Glen Jones Radio Programme</a></td>
+      <td class="td-host"></td>
+      <td class="td-day">Sunday</td>
+      <td class="td-time">Noon-3pm</td>
+      <td class="genre-pills">
+        
+        <span class="pill" style="background: hsl(129, 55%, 45%)" onclick="toggleGenre('Talk/Variety')" title="100%">Talk/Variety</span>
+        
+      </td>
+      <td class="td-tracks">0</td>
+    </tr>
+    
+  </tbody>
+</table>
+</div>
+
+<script>
+let activeGenre = null;
+let sortCol = null;
+let sortAsc = true;
+
+const DAY_ORDER = {Monday:0, Tuesday:1, Wednesday:2, Thursday:3, Friday:4, Saturday:5, Sunday:6};
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['grid','table'][i] === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+}
+
+function toggleGenre(genre) {
+  if (activeGenre === genre) { clearFilter(); return; }
+  activeGenre = genre;
+
+  document.querySelectorAll('#filter-bar .pill').forEach(p => {
+    const on = p.dataset.genre === genre;
+    p.classList.toggle('active', on);
+    p.style.background = on ? p.style.borderColor : '';
+    p.style.color = on ? '#fff' : '';
+  });
+  document.getElementById('clear-filter').style.display = 'inline-block';
+  document.getElementById('clear-filter-table').style.display = 'inline-block';
+
+  applyFilters();
+}
+
+function clearFilter() {
+  activeGenre = null;
+  document.querySelectorAll('#filter-bar .pill').forEach(p => {
+    p.classList.remove('active'); p.style.background = ''; p.style.color = '';
+  });
+  document.getElementById('clear-filter').style.display = 'none';
+  document.getElementById('clear-filter-table').style.display = 'none';
+  applyFilters();
+}
+
+function applyFilters() {
+  const search = (document.getElementById('table-search').value || '').toLowerCase();
+
+  // Grid view
+  document.querySelectorAll('.show-cell').forEach(cell => {
+    const genres = (cell.dataset.genres || '').split(',');
+    cell.classList.toggle('dimmed', !!activeGenre && !genres.includes(activeGenre));
+  });
+
+  // Table view
+  document.querySelectorAll('#table-body tr').forEach(row => {
+    const genres = (row.dataset.genres || '').split(',');
+    const genreMatch = !activeGenre || genres.includes(activeGenre);
+    const searchMatch = !search ||
+      row.dataset.name.includes(search) ||
+      row.dataset.host.includes(search) ||
+      (row.dataset.genres || '').toLowerCase().includes(search);
+    row.classList.toggle('dimmed', !genreMatch || !searchMatch);
+  });
+}
+
+function filterTable() { applyFilters(); }
+
+function sortTable(col) {
+  if (sortCol === col) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = true; }
+
+  document.querySelectorAll('.shows-table th').forEach(th => {
+    th.classList.toggle('sorted', th.dataset.col === col);
+    if (th.dataset.col === col) {
+      th.querySelector('.sort-arrow').textContent = sortAsc ? '↑' : '↓';
+    } else {
+      const arrow = th.querySelector('.sort-arrow');
+      if (arrow) arrow.textContent = '↕';
+    }
+  });
+
+  const tbody = document.getElementById('table-body');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  rows.sort((a, b) => {
+    let av, bv;
+    if (col === 'name')   { av = a.dataset.name;  bv = b.dataset.name; }
+    if (col === 'host')   { av = a.dataset.host;  bv = b.dataset.host; }
+    if (col === 'day')    { av = DAY_ORDER[a.dataset.day] ?? 99;  bv = DAY_ORDER[b.dataset.day] ?? 99; return sortAsc ? av-bv : bv-av; }
+    if (col === 'time')   { av = a.dataset.time;  bv = b.dataset.time; }
+    if (col === 'tracks') { return sortAsc ? (+a.dataset.tracks)-(+b.dataset.tracks) : (+b.dataset.tracks)-(+a.dataset.tracks); }
+    if (av < bv) return sortAsc ? -1 : 1;
+    if (av > bv) return sortAsc ? 1 : -1;
+    return 0;
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+
+</body>
+</html>
